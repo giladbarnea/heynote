@@ -5,7 +5,7 @@ import { pythonLanguage } from "@codemirror/lang-python"
 import { javascriptLanguage } from "@codemirror/lang-javascript"
 import { htmlLanguage } from "@codemirror/lang-html"
 import { StandardSQL } from "@codemirror/lang-sql"
-import { markdownLanguage } from "@codemirror/lang-markdown"
+import { markdown } from "@codemirror/lang-markdown"
 import { javaLanguage } from "@codemirror/lang-java"
 import { lezerLanguage } from "@codemirror/lang-lezer"
 import { phpLanguage } from "@codemirror/lang-php"
@@ -16,6 +16,50 @@ import { NoteContent, NoteLanguage } from "./parser.terms.js"
 import { LANGUAGES } from "../languages.js"
 
 const languageMapping = Object.fromEntries(LANGUAGES.map(l => [l.token, l.parser]))
+
+// Common shorthands used in fenced code blocks that differ from Heynote's token names
+const fencedCodeAliases = {
+    "js":         "javascript",
+    "mjs":        "javascript",
+    "cjs":        "javascript",
+    "ts":         "typescript",
+    "py":         "python",
+    "rb":         "ruby",
+    "rs":         "rust",
+    "sh":         "shell",
+    "bash":       "shell",
+    "zsh":        "shell",
+    "cs":         "csharp",
+    "c#":         "csharp",
+    "go":         "golang",
+    "kt":         "kotlin",
+    "md":         "markdown",
+    "ps1":        "powershell",
+    "ex":         "elixir",
+    "exs":        "elixir",
+    "erl":        "erlang",
+    "hrl":        "erlang",
+    "clj":        "clojure",
+    "cljs":       "clojure",
+    "c":          "cpp",
+    "h":          "cpp",
+    "cc":         "cpp",
+    "c++":        "cpp",
+    "h++":        "cpp",
+}
+
+// Build a markdown parser that understands fenced code block languages.
+// This is constructed after languageMapping so codeLanguages can reference it.
+const markdownParserWithCodeHighlighting = markdown({
+    addKeymap: false,
+    codeLanguages: (info) => {
+        const token = fencedCodeAliases[info.toLowerCase()] ?? info.toLowerCase()
+        return languageMapping[token] ? { parser: languageMapping[token] } : null
+    },
+}).language.parser
+
+// Override the bare markdown parser with the one that supports nested code highlighting
+languageMapping["markdown"] = markdownParserWithCodeHighlighting
 
 
 export function configureNesting() {
